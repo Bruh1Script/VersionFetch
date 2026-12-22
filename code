@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VersionFetch</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --surface: #14161c;
+      --surface-hover: #1d2029;
+      --border: #262a36;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+    }
+
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13px; color: var(--muted); }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 14px;
+    }
+
+    .tab {
+      flex: 1 1 110px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab:hover { color: var(--text); background: var(--surface-hover); }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .search {
+      flex: 1 1 240px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search:focus { border-color: var(--accent); }
+
+    .refresh-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .refresh-btn:hover { background: var(--surface-hover); }
+
+    .list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .card:hover {
+      border-color: #3a4052;
+      transform: translateY(-1px);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .version-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-active { background: var(--green-soft); color: var(--green); }
+    .badge-eol { background: var(--amber-soft); color: var(--amber); }
+
+    .meta {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meta-val {
+      color: var(--text);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .empty, .loading {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">VF</div>
+        <div>
+          <h1>VersionFetch</h1>
+          <div class="subtitle">Zero-local Apple OS version tracker</div>
+        </div>
+      </div>
+      <div class="status" id="status">
+        <span class="dot"></span>
+        <span id="status-text">Ready</span>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-os="macos">macOS</button>
+      <button class="tab" data-os="visionos">visionOS</button>
+      <button class="tab" data-os="watchos">watchOS</button>
+      <button class="tab" data-os="ios">iOS</button>
+      <button class="tab" data-os="ipados">iPadOS</button>
+    </div>
+
+    <div class="controls">
+      <input
+        type="text"
+        class="search"
+        id="search"
+        placeholder="Search version, codename, or date..."
+      />
+      <button class="refresh-btn" id="refresh">Refresh</button>
+    </div>
+
+    <div class="list" id="list">
+      <div class="loading">Loading versions...</div>
+    </div>
+
+    <footer>
+      Data fetched live from cloud JSON (endoflife.date) • No local storage used
+    </footer>
+  </div>
+
+  <script>
+    const OS_CONFIG = {
+      macos: {
+        label: "macOS",
+        api: "https://endoflife.date/api/macos.json",
+        fallback: [
+          { cycle: "27", codename: "Golden Gate", releaseDate: "2026-09-14", latest: "27.3.1", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "26", codename: "Tahoe", releaseDate: "2025-09-15", latest: "26.7.5", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "15", codename: "Sequoia", releaseDate: "2024-09-16", latest: "15.8.5", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "14", codename: "Sonoma", releaseDate: "2023-09-26", latest: "14.8.10", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "13", codename: "Ventura", releaseDate: "2022-10-24", latest: "13.7.8", latestReleaseDate: "2025-08-20", eol: true }
+        ]
+      },
+      visionos: {
+        label: "visionOS",
+        api: "https://endoflife.date/api/visionos.json",
+        fallback: [
+          { cycle: "27", releaseDate: "2026-09-14", latest: "27.3.1", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "26", releaseDate: "2025-09-15", latest: "26.x", latestReleaseDate: "—", eol: true },
+          { cycle: "2", releaseDate: "2024-09-16", latest: "2.6", latestReleaseDate: "2025-07-29", eol: true },
+          { cycle: "1", releaseDate: "2024-02-02", latest: "1.3", latestReleaseDate: "2024-07-29", eol: true }
+        ]
+      },
+      watchos: {
+        label: "watchOS",
+        api: "https://endoflife.date/api/watchos.json",
+        fallback: [
+          { cycle: "27", releaseDate: "2026-09-14", latest: "27.3.1", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "26", releaseDate: "2025-09-15", latest: "26.6.2", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "11", releaseDate: "2024-09-16", latest: "11.6", latestReleaseDate: "2025-07-29", eol: true }
+        ]
+      },
+      ios: {
+        label: "iOS",
+        api: "https://endoflife.date/api/ios.json",
+        fallback: [
+          { cycle: "27", releaseDate: "2026-09-14", latest: "27.3.1", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "26", releaseDate: "2025-09-15", latest: "26.7.3", latestReleaseDate: "2026-11-09", eol: false },
+          { cycle: "18", releaseDate: "2024-09-16", latest: "18.7.13", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "17", releaseDate: "2023-09-18", latest: "17.7.2", latestReleaseDate: "2024-11-19", eol: true }
+        ]
+      },
+      ipados: {
+        label: "iPadOS",
+        api: "https://endoflife.date/api/ipados.json",
+        fallback: [
+          { cycle: "27", releaseDate: "2026-09-14", latest: "27.3.1", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "26", releaseDate: "2025-09-15", latest: "26.7.5", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "18", releaseDate: "2024-09-16", latest: "18.7.13", latestReleaseDate: "2026-12-21", eol: false },
+          { cycle: "17", releaseDate: "2023-09-18", latest: "17.7.12", latestReleaseDate: "2026-12-21", eol: false }
+        ]
+      }
+    };
+
+    let currentOS = "macos";
+    let memoryCache = {};
+
+    const listEl = document.getElementById("list");
+    const searchEl = document.getElementById("search");
+    const statusTextEl = document.getElementById("status-text");
+    const tabs = document.querySelectorAll(".tab");
+
+    function isSupported(eol) {
+      if (eol === false) return true;
+      if (eol === true) return false;
+      const eolDate = new Date(eol);
+      return !isNaN(eolDate) && eolDate > new Date();
+    }
+
+    function render(items) {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = items.filter((item) => {
+        const text = [
+          OS_CONFIG[currentOS].label,
+          item.cycle,
+          item.codename || "",
+          item.latest || "",
+          item.releaseDate || "",
+          item.latestReleaseDate || ""
+        ].join(" ").toLowerCase();
+        return text.includes(q);
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">No matching versions found for ${OS_CONFIG[currentOS].label}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => {
+        const active = isSupported(item.eol);
+        const title = `${OS_CONFIG[currentOS].label} ${item.cycle}${item.codename ? ` · ${item.codename}` : ""}`;
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div class="version-title">${title}</div>
+              <span class="badge ${active ? "badge-active" : "badge-eol"}">
+                ${active ? "Supported" : "Ended"}
+              </span>
+            </div>
+            <div class="meta">
+              <div class="meta-row">
+                <span>Latest</span>
+                <span class="meta-val">${item.latest || "—"}</span>
+              </div>
+              <div class="meta-row">
+                <span>Latest Release</span>
+                <span class="meta-val">${item.latestReleaseDate || "—"}</span>
+              </div>
+              <div class="meta-row">
+                <span>Initial Release</span>
+                <span class="meta-val">${item.releaseDate || "—"}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadOS(os, forceRefresh = false) {
+      currentOS = os;
+      listEl.innerHTML = `<div class="loading">Fetching ${OS_CONFIG[os].label} versions...</div>`;
+      statusTextEl.textContent = "Fetching...";
+
+      if (!forceRefresh && memoryCache[os]) {
+        statusTextEl.textContent = `Live (${memoryCache[os].length})`;
+        render(memoryCache[os]);
+        return;
+      }
+
+      try {
+        const res = await fetch(OS_CONFIG[os].api, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        memoryCache[os] = data;
+        statusTextEl.textContent = `Live · ${data.length} versions`;
+        render(data);
+      } catch (err) {
+        statusTextEl.textContent = "Fallback snapshot";
+        render(OS_CONFIG[os].fallback);
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        loadOS(tab.dataset.os);
+      });
+    });
+
+    searchEl.addEventListener("input", () => {
+      const data = memoryCache[currentOS] || OS_CONFIG[currentOS].fallback;
+      render(data);
+    });
+
+    document.getElementById("refresh").addEventListener("click", () => {
+      loadOS(currentOS, true);
+    });
+
+    loadOS(currentOS);
+  </script>
+</body>
+</html>
